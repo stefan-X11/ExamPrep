@@ -1,0 +1,93 @@
+{
+  "subject": "Use of English",
+  "exam": "JAMB-style",
+  "year": null,
+  "passages": [
+    {
+      "id": "eng-p1",
+      "text": "Bola started selling roasted groundnuts by the roadside when she was fifteen. She saved a little from each sale, and by the time she finished secondary school she had enough to rent a small shop. Her customers liked her because she was always on time and never gave short measure. Today, she employs four people and supplies groundnuts to three schools in her town."
+    }
+  ],
+  "questions": [
+    {
+      "id": "eng-001", "number": 1, "topic": "Vocabulary",
+      "question": "Choose the option closest in meaning to the word in capitals.\n\nThe chairman's speech was brief and CONCISE.",
+      "options": { "A": "long-winded", "B": "short and to the point", "C": "confusing", "D": "emotional" },
+      "answer": "B",
+      "explanation": "Concise means giving a lot of information in few words, so 'short and to the point' fits best.",
+      "status": "sample"
+    },
+    {
+      "id": "eng-002", "number": 2, "topic": "Vocabulary",
+      "question": "Choose the option opposite in meaning to the word in capitals.\n\nFood was ABUNDANT at the festival.",
+      "options": { "A": "scarce", "B": "plentiful", "C": "ample", "D": "rich" },
+      "answer": "A",
+      "explanation": "Abundant means plentiful. The opposite is scarce, meaning not enough.",
+      "status": "sample"
+    },
+    {
+      "id": "eng-003", "number": 3, "topic": "Grammar",
+      "question": "Neither the teacher nor the students ____ present at the meeting.",
+      "options": { "A": "was", "B": "were", "C": "is", "D": "has been" },
+      "answer": "B",
+      "explanation": "With 'neither...nor', the verb agrees with the subject closest to it. 'Students' is plural, so the verb is 'were'.",
+      "status": "sample"
+    },
+    {
+      "id": "eng-004", "number": 4, "topic": "Grammar",
+      "question": "By the time we arrived, the match ____.",
+      "options": { "A": "already started", "B": "has already started", "C": "had already started", "D": "is already starting" },
+      "answer": "C",
+      "explanation": "Two past events: the match started first, then we arrived. The earlier event uses the past perfect, 'had already started'.",
+      "status": "sample"
+    },
+    {
+      "id": "eng-005", "number": 5, "topic": "Grammar",
+      "question": "She is very good ____ solving mathematical problems.",
+      "options": { "A": "in", "B": "at", "C": "on", "D": "for" },
+      "answer": "B",
+      "explanation": "The correct expression is 'good at' something.",
+      "status": "sample"
+    },
+    {
+      "id": "eng-006", "number": 6, "topic": "Idioms",
+      "question": "'To let the cat out of the bag' means to",
+      "options": { "A": "reveal a secret by mistake", "B": "free a trapped animal", "C": "cause trouble deliberately", "D": "lose something valuable" },
+      "answer": "A",
+      "explanation": "This idiom means to tell a secret, usually without meaning to.",
+      "status": "sample"
+    },
+    {
+      "id": "eng-007", "number": 7, "topic": "Vocabulary",
+      "question": "The judge was known for his ____ decisions, which never favoured any side.",
+      "options": { "A": "biased", "B": "impartial", "C": "harsh", "D": "hasty" },
+      "answer": "B",
+      "explanation": "Never favouring any side means fair, which is what 'impartial' means.",
+      "status": "sample"
+    },
+    {
+      "id": "eng-008", "number": 8, "topic": "Comprehension", "passage_id": "eng-p1",
+      "question": "How did Bola get the money to rent her first shop?",
+      "options": { "A": "From a bank loan", "B": "From gifts by her customers", "C": "By saving part of her sales", "D": "By selling her school books" },
+      "answer": "C",
+      "explanation": "The passage says she saved a little from each sale until she had enough to rent a shop.",
+      "status": "sample"
+    },
+    {
+      "id": "eng-009", "number": 9, "topic": "Comprehension", "passage_id": "eng-p1",
+      "question": "Why did customers like Bola?",
+      "options": { "A": "She sold at the lowest price", "B": "She was punctual and gave full measure", "C": "She gave out free gifts", "D": "She opened late at night" },
+      "answer": "B",
+      "explanation": "The passage says she was always on time and never gave short measure.",
+      "status": "sample"
+    },
+    {
+      "id": "eng-010", "number": 10, "topic": "Comprehension", "passage_id": "eng-p1",
+      "question": "As used in the passage, the word 'supplies' means",
+      "options": { "A": "sells in small packs on the roadside", "B": "provides regularly", "C": "borrows", "D": "stores" },
+      "answer": "B",
+      "explanation": "She provides groundnuts to three schools on a regular basis, so 'supplies' means provides regularly.",
+      "status": "sample"
+    }
+  ]
+}

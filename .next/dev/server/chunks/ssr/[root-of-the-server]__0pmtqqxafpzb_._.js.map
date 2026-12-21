@@ -1,0 +1,6 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 3, "column": 0}, "map": {"version":3,"sources":["file:///C:/Users/ISTI/OneDrive/Desktop/Exam%20Ready/jamb-prep/components/SWRegister.tsx"],"sourcesContent":["\"use client\";\n\nimport { useEffect } from \"react\";\n\n/** Registers the offline service worker (production only, so it never gets in the way while developing). */\nexport default function SWRegister() {\n  useEffect(() => {\n    if (process.env.NODE_ENV !== \"production\") return;\n    if (!(\"serviceWorker\" in navigator)) return;\n    navigator.serviceWorker.register(\"/sw.js\").catch(() => {\n      /* Offline mode is a bonus; the app still works online without it. */\n    });\n  }, []);\n  return null;\n}\n"],"names":["SWRegister"],"mappings":";;;;AAEA;AAFA;;AAKe,SAASA;IACtB,IAAA,kNAAS,EAAC;QACR,wCAA2C;;;IAK7C,GAAG,EAAE;IACL,OAAO;AACT"}}]
+}

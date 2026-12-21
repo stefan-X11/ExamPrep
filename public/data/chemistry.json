@@ -1,0 +1,87 @@
+{
+  "subject": "Chemistry",
+  "exam": "JAMB-style",
+  "year": null,
+  "questions": [
+    {
+      "id": "che-001", "number": 1, "topic": "Atomic Structure",
+      "question": "The number of protons in an atom is called its",
+      "options": { "A": "mass number", "B": "atomic number", "C": "neutron number", "D": "valency" },
+      "answer": "B",
+      "explanation": "The atomic number is the number of protons in the nucleus. It identifies the element.",
+      "status": "sample"
+    },
+    {
+      "id": "che-002", "number": 2, "topic": "Acids, Bases and Salts",
+      "question": "Which of the following has a pH greater than 7?",
+      "options": { "A": "Lemon juice", "B": "Vinegar", "C": "Sodium hydroxide solution", "D": "Hydrochloric acid" },
+      "answer": "C",
+      "explanation": "Sodium hydroxide is a strong base, so its pH is well above 7. The other three are acids with pH below 7.",
+      "status": "sample"
+    },
+    {
+      "id": "che-003", "number": 3, "topic": "Chemical Bonding",
+      "question": "The type of bond formed when sodium reacts with chlorine to form NaCl is",
+      "options": { "A": "covalent", "B": "ionic", "C": "metallic", "D": "hydrogen" },
+      "answer": "B",
+      "explanation": "Sodium gives one electron to chlorine, forming Na+ and Cl− ions held together by an ionic bond.",
+      "status": "sample"
+    },
+    {
+      "id": "che-004", "number": 4, "topic": "Periodic Table",
+      "question": "Which of the following is a noble gas?",
+      "options": { "A": "Nitrogen", "B": "Chlorine", "C": "Neon", "D": "Oxygen" },
+      "answer": "C",
+      "explanation": "Neon is in Group 18 (the noble gases) and has a full outer shell, so it is very unreactive.",
+      "status": "sample"
+    },
+    {
+      "id": "che-005", "number": 5, "topic": "Mole Concept",
+      "question": "How many moles of oxygen atoms are in 1 mole of carbon dioxide (CO2)?",
+      "options": { "A": "1", "B": "2", "C": "3", "D": "4" },
+      "answer": "B",
+      "explanation": "Each CO2 molecule has 2 oxygen atoms, so 1 mole of CO2 contains 2 moles of oxygen atoms.",
+      "status": "sample"
+    },
+    {
+      "id": "che-006", "number": 6, "topic": "Gas Laws",
+      "question": "According to Boyle's law, if the pressure on a fixed mass of gas at constant temperature is doubled, its volume will",
+      "options": { "A": "double", "B": "be halved", "C": "remain the same", "D": "increase fourfold" },
+      "answer": "B",
+      "explanation": "Boyle's law says pressure × volume is constant at constant temperature. Double the pressure and the volume halves.",
+      "status": "sample"
+    },
+    {
+      "id": "che-007", "number": 7, "topic": "Organic Chemistry",
+      "question": "What is the general formula of the alkanes?",
+      "options": { "A": "CnH2n", "B": "CnH2n+2", "C": "CnH2n−2", "D": "CnHn" },
+      "answer": "B",
+      "explanation": "Alkanes are saturated hydrocarbons. For example, methane is CH4 (n = 1) and ethane is C2H6 (n = 2).",
+      "status": "sample"
+    },
+    {
+      "id": "che-008", "number": 8, "topic": "Separation Techniques",
+      "question": "Which method is most suitable for obtaining pure water from salt water?",
+      "options": { "A": "Filtration", "B": "Distillation", "C": "Decantation", "D": "Sublimation" },
+      "answer": "B",
+      "explanation": "In distillation the water is boiled off and condensed, leaving the salt behind. Filtration cannot remove dissolved salt.",
+      "status": "sample"
+    },
+    {
+      "id": "che-009", "number": 9, "topic": "Electrolysis",
+      "question": "During the electrolysis of molten sodium chloride, sodium metal is formed at the",
+      "options": { "A": "anode", "B": "cathode", "C": "salt bridge", "D": "electrolyte" },
+      "answer": "B",
+      "explanation": "Positive sodium ions move to the negative electrode (the cathode), where they gain electrons to become sodium atoms.",
+      "status": "sample"
+    },
+    {
+      "id": "che-010", "number": 10, "topic": "Acids, Bases and Salts",
+      "question": "Which gas is given off when dilute hydrochloric acid reacts with zinc?",
+      "options": { "A": "Oxygen", "B": "Carbon dioxide", "C": "Hydrogen", "D": "Chlorine" },
+      "answer": "C",
+      "explanation": "Zinc + hydrochloric acid gives zinc chloride and hydrogen gas. The 'pop' test with a lit splint confirms hydrogen.",
+      "status": "sample"
+    }
+  ]
+}

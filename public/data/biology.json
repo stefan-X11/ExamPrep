@@ -1,0 +1,92 @@
+{
+  "subject": "Biology",
+  "exam": "JAMB-style",
+  "year": null,
+  "questions": [
+    {
+      "id": "bio-001", "number": 1, "topic": "Cell Biology",
+      "question": "Which cell organelle is known as the 'powerhouse of the cell'?",
+      "options": { "A": "Ribosome", "B": "Mitochondrion", "C": "Nucleus", "D": "Golgi body" },
+      "answer": "B",
+      "explanation": "Mitochondria release energy from food during respiration, which is why they are called the powerhouse of the cell.",
+      "status": "sample"
+    },
+    {
+      "id": "bio-002", "number": 2, "topic": "Plant Nutrition",
+      "question": "The process by which green plants make food using sunlight is called",
+      "options": { "A": "respiration", "B": "transpiration", "C": "photosynthesis", "D": "digestion" },
+      "answer": "C",
+      "explanation": "In photosynthesis, plants use light, carbon dioxide and water to make glucose and release oxygen.",
+      "status": "sample"
+    },
+    {
+      "id": "bio-003", "number": 3, "topic": "Genetics",
+      "question": "In pea plants, tallness (T) is dominant over shortness (t). A cross between two heterozygous tall plants (Tt × Tt) will give tall to short plants in the ratio",
+      "options": { "A": "1 : 1", "B": "2 : 1", "C": "3 : 1", "D": "4 : 1" },
+      "answer": "C",
+      "explanation": "Tt × Tt gives TT, Tt, Tt and tt. Three have at least one T (tall) and one is tt (short), so the ratio is 3 : 1.",
+      "status": "sample"
+    },
+    {
+      "id": "bio-004", "number": 4, "topic": "Nutrition",
+      "question": "Which of these diseases is caused by a lack of vitamin C?",
+      "options": { "A": "Rickets", "B": "Beriberi", "C": "Scurvy", "D": "Night blindness" },
+      "answer": "C",
+      "explanation": "Scurvy comes from lack of vitamin C. Rickets is linked to vitamin D, beriberi to vitamin B1, and night blindness to vitamin A.",
+      "status": "sample"
+    },
+    {
+      "id": "bio-005", "number": 5, "topic": "Ecology",
+      "question": "In the food chain grass → grasshopper → frog → snake, the frog is a",
+      "options": { "A": "producer", "B": "primary consumer", "C": "secondary consumer", "D": "decomposer" },
+      "answer": "C",
+      "explanation": "Grass is the producer, the grasshopper eats it (primary consumer), and the frog eats the grasshopper (secondary consumer).",
+      "status": "sample"
+    },
+    {
+      "id": "bio-006", "number": 6, "topic": "Transport in Animals",
+      "question": "Which of these blood components is a cell fragment that helps in blood clotting?",
+      "options": { "A": "Red blood cells", "B": "Platelets", "C": "Lymphocytes", "D": "Plasma" },
+      "answer": "B",
+      "explanation": "Platelets are small cell fragments that gather at a wound and help the blood to clot.",
+      "status": "sample"
+    },
+    {
+      "id": "bio-007", "number": 7, "topic": "Excretion",
+      "question": "The functional unit of the kidney is the",
+      "options": { "A": "nephron", "B": "neuron", "C": "alveolus", "D": "villus" },
+      "answer": "A",
+      "explanation": "Each kidney contains about a million nephrons, which filter the blood and form urine.",
+      "status": "sample"
+    },
+    {
+      "id": "bio-008", "number": 8, "topic": "Ecology",
+      "question": "Which of the following is an example of a mutualistic relationship?",
+      "options": { "A": "A tapeworm in the human gut", "B": "Rhizobium bacteria in the roots of beans", "C": "A mosquito feeding on a human", "D": "Lice on the head" },
+      "answer": "B",
+      "explanation": "Rhizobium fixes nitrogen for the plant and gets food and shelter in return, so both benefit. In the other options only one organism benefits.",
+      "status": "sample"
+    },
+    {
+      "id": "bio-009", "number": 9, "topic": "Reproduction",
+      "question": "In flowering plants, the male gamete is found in the",
+      "options": { "A": "ovule", "B": "pollen grain", "C": "ovary", "D": "stigma" },
+      "answer": "B",
+      "explanation": "The pollen grain carries the male gamete. The ovule contains the female gamete.",
+      "status": "sample"
+    },
+    {
+      "id": "bio-010", "number": 10, "topic": "Cell Biology",
+      "question": "Osmosis is the movement of water molecules from",
+      "options": {
+        "A": "a dilute solution to a concentrated solution through a semi-permeable membrane",
+        "B": "a concentrated solution to a dilute solution through a semi-permeable membrane",
+        "C": "a gas to a liquid through any membrane",
+        "D": "a solid to a liquid through a cell wall"
+      },
+      "answer": "A",
+      "explanation": "Water moves across a semi-permeable membrane from the side with more water (dilute) to the side with less water (concentrated).",
+      "status": "sample"
+    }
+  ]
+}

@@ -1,0 +1,153 @@
+{
+  "generatedAt": "2026-12-21T12:27:27.213Z",
+  "subjects": [
+    {
+      "slug": "biology",
+      "name": "Biology",
+      "count": 10,
+      "sample": true,
+      "topics": [
+        {
+          "name": "Cell Biology",
+          "count": 2
+        },
+        {
+          "name": "Ecology",
+          "count": 2
+        },
+        {
+          "name": "Excretion",
+          "count": 1
+        },
+        {
+          "name": "Genetics",
+          "count": 1
+        },
+        {
+          "name": "Nutrition",
+          "count": 1
+        },
+        {
+          "name": "Plant Nutrition",
+          "count": 1
+        },
+        {
+          "name": "Reproduction",
+          "count": 1
+        },
+        {
+          "name": "Transport in Animals",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "slug": "chemistry",
+      "name": "Chemistry",
+      "count": 10,
+      "sample": true,
+      "topics": [
+        {
+          "name": "Acids, Bases and Salts",
+          "count": 2
+        },
+        {
+          "name": "Atomic Structure",
+          "count": 1
+        },
+        {
+          "name": "Chemical Bonding",
+          "count": 1
+        },
+        {
+          "name": "Electrolysis",
+          "count": 1
+        },
+        {
+          "name": "Gas Laws",
+          "count": 1
+        },
+        {
+          "name": "Mole Concept",
+          "count": 1
+        },
+        {
+          "name": "Organic Chemistry",
+          "count": 1
+        },
+        {
+          "name": "Periodic Table",
+          "count": 1
+        },
+        {
+          "name": "Separation Techniques",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "slug": "english",
+      "name": "Use of English",
+      "count": 10,
+      "sample": true,
+      "topics": [
+        {
+          "name": "Comprehension",
+          "count": 3
+        },
+        {
+          "name": "Grammar",
+          "count": 3
+        },
+        {
+          "name": "Idioms",
+          "count": 1
+        },
+        {
+          "name": "Vocabulary",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "slug": "mathematics",
+      "name": "Mathematics",
+      "count": 10,
+      "sample": true,
+      "topics": [
+        {
+          "name": "Algebra",
+          "count": 2
+        },
+        {
+          "name": "Commercial Arithmetic",
+          "count": 1
+        },
+        {
+          "name": "Geometry",
+          "count": 1
+        },
+        {
+          "name": "Mensuration",
+          "count": 1
+        },
+        {
+          "name": "Number and Numeration",
+          "count": 2
+        },
+        {
+          "name": "Probability",
+          "count": 1
+        },
+        {
+          "name": "Statistics",
+          "count": 1
+        },
+        {
+          "name": "Trigonometry",
+          "count": 1
+        }
+      ]
+    }
+  ]
+}
