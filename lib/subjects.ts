@@ -1,4 +1,4 @@
-// Display details for each subject slug. The question files themselves live in public/data/<slug>.json.
+// Display details for each subject slug. Private seed data lives in data/question-bank/.
 export interface SubjectMeta {
   slug: string;
   name: string;

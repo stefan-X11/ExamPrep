@@ -7,6 +7,7 @@ import type { Attempt, Mode, OptionKey, Session, SessionQuestion } from "./types
 import { uid } from "./utils";
 
 interface StartArgs {
+  id?: string;
   mode: Mode;
   subjects: string[];
   questions: SessionQuestion[];
@@ -16,11 +17,13 @@ interface StartArgs {
 interface Store {
   session: Session | null;
   history: Attempt[];
+  pendingAttempts: Attempt[];
   start: (args: StartArgs) => void;
   answer: (questionId: string, option: OptionKey) => void;
   toggleFlag: (questionId: string) => void;
   goTo: (index: number) => void;
-  finish: () => void;
+  finish: () => Attempt | null;
+  markAttemptSynced: (id: string) => void;
   clear: () => void;
 }
 
@@ -34,12 +37,13 @@ export const useStore = create<Store>()(
     (set, get) => ({
       session: null,
       history: [],
+      pendingAttempts: [],
 
-      start: ({ mode, subjects, questions, minutes }) => {
+      start: ({ id, mode, subjects, questions, minutes }) => {
         const now = Date.now();
         set({
           session: {
-            id: uid(),
+            id: id ?? uid(),
             mode,
             subjects,
             questions,
@@ -79,13 +83,14 @@ export const useStore = create<Store>()(
 
       finish: () => {
         const s = get().session;
-        if (!s || s.finishedAt) return;
+        if (!s || s.finishedAt) return null;
         const now = Date.now();
         const finishedAt = s.endsAt ? Math.min(now, s.endsAt) : now;
         const finished: Session = { ...s, finishedAt };
         const sc = scoreSession(finished);
         const attempt: Attempt = {
-          id: s.id,
+          id: uid(),
+          issueId: s.id,
           mode: s.mode,
           date: finishedAt,
           subjects: s.subjects,
@@ -95,15 +100,22 @@ export const useStore = create<Store>()(
           durationSec: Math.round((finishedAt - s.startedAt) / 1000),
           jamb: sc.jamb,
         };
-        set({ session: finished, history: [attempt, ...get().history].slice(0, 30) });
+        set({
+          session: finished,
+          history: [attempt, ...get().history].slice(0, 100),
+          pendingAttempts: [attempt, ...get().pendingAttempts],
+        });
+        return attempt;
       },
+
+      markAttemptSynced: (id) => set((state) => ({ pendingAttempts: state.pendingAttempts.filter((attempt) => attempt.id !== id) })),
 
       clear: () => set({ session: null }),
     }),
     {
       name: "examready-v1",
       storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({ session: state.session, history: state.history }),
+      partialize: (state) => ({ session: state.session, history: state.history, pendingAttempts: state.pendingAttempts }),
     },
   ),
 );

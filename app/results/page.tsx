@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import TutorSlot from "@/components/TutorSlot";
+import ThemeToggle from "@/components/ThemeToggle";
 import { useHydrated } from "@/lib/hooks";
 import { scoreSession } from "@/lib/score";
 import { useStore } from "@/lib/store";
@@ -78,6 +79,7 @@ function Results({ session }: { session: Session }) {
 
   function retryMissed() {
     start({
+      id: session.id,
       mode: "practice",
       subjects: Array.from(new Set(missed.map((q) => q.subject))),
       questions: missed,
@@ -94,12 +96,15 @@ function Results({ session }: { session: Session }) {
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-5 px-4 py-6">
-      <header className="space-y-1">
-        <p className="text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-          {isMock ? "Mock exam results" : "Practice results"}
-        </p>
-        <h1 className="text-2xl font-extrabold">{message}</h1>
-        {timeUp && <p className="text-sm text-amber-700 dark:text-amber-300">Time was up, so your exam was submitted automatically.</p>}
+      <header className="flex items-start justify-between gap-3">
+        <div className="space-y-1">
+          <p className="text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            {isMock ? "Mock exam results" : "Practice results"}
+          </p>
+          <h1 className="text-2xl font-extrabold">{message}</h1>
+          {timeUp && <p className="text-sm text-amber-700 dark:text-amber-300">Time was up, so your exam was submitted automatically.</p>}
+        </div>
+        <ThemeToggle />
       </header>
 
       <section className="card flex items-center gap-5">
@@ -240,7 +245,9 @@ function Results({ session }: { session: Session }) {
                       {subjectName(q.subject)} · Q{label}
                       {flagged ? " 🚩" : ""}
                     </span>
-                    <span className="block truncate text-sm text-slate-500 dark:text-slate-400">{q.topic}</span>
+                    <span className="block truncate text-sm text-slate-500 dark:text-slate-400">
+                      {q.topic}{q.year != null ? ` · ${q.year}` : ""}
+                    </span>
                   </span>
                 </summary>
                 <div className="space-y-3 border-t border-slate-200 p-3 dark:border-slate-800">

@@ -46,7 +46,7 @@ export type Mode = "mock" | "practice";
 /** A question as stored inside a running session (self-contained, works offline). */
 export interface SessionQuestion extends Question {
   subject: string;
-  passage?: string;
+  passage?: string | null;
 }
 
 export interface Session {
@@ -64,6 +64,7 @@ export interface Session {
 
 export interface Attempt {
   id: string;
+  issueId?: string;
   mode: Mode;
   date: number;
   subjects: string[];

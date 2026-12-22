@@ -1,10 +1,11 @@
-// Validates every question file in public/data and writes public/data/index.json
-// (subject list, question counts, topics). Runs automatically before dev and build.
+// Validates private seed question files and writes public/data/index.json
+// (subject list, question counts, topics only). Runs before dev and build.
 // If any question is broken, it stops, so a bad answer key never reaches students.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const dir = join(process.cwd(), "public", "data");
+const dir = join(process.cwd(), "data", "question-bank");
+const publicDir = join(process.cwd(), "public", "data");
 const files = readdirSync(dir)
   .filter((f) => f.endsWith(".json") && f !== "index.json")
   .sort();
@@ -53,7 +54,7 @@ if (problems.length) {
 }
 
 writeFileSync(
-  join(dir, "index.json"),
+  join(publicDir, "index.json"),
   JSON.stringify({ generatedAt: new Date().toISOString(), subjects }, null, 2),
 );
 console.log(`Indexed ${subjects.length} subjects, ${subjects.reduce((n, s) => n + s.count, 0)} questions.`);

@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import ThemeToggle from "@/components/ThemeToggle";
 import { APP_NAME, APP_TAGLINE, MAX_MOCK_SUBJECTS } from "@/lib/config";
-import { loadIndex, loadPack, minutesFor, mockTarget, pickMockQuestions, shuffleKeepingPassages, toSessionQuestions } from "@/lib/data";
+import { loadIndex, minutesFor, mockTarget } from "@/lib/data";
 import { useHydrated, useOnline } from "@/lib/hooks";
 import { useStore } from "@/lib/store";
 import { subjectMeta, subjectName } from "@/lib/subjects";
-import type { Mode, QuestionIndex } from "@/lib/types";
+import type { Mode, QuestionIndex, SessionQuestion } from "@/lib/types";
 import { cx, formatDuration } from "@/lib/utils";
 
 const COUNT_CHOICES = [10, 20, 0]; // 0 means "all"
@@ -30,7 +31,7 @@ export default function Home() {
   const [count, setCount] = useState(10);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [offlineState, setOfflineState] = useState<"idle" | "busy" | "done" | "error">("idle");
+  const [account, setAccount] = useState<{ authenticated: boolean; email?: string; isAdmin?: boolean; questionsRemaining?: number; trialExpired?: boolean } | null>(null);
 
   useEffect(() => {
     loadIndex()
@@ -43,6 +44,13 @@ export default function Home() {
         setPracticeSubject(slugs[0] ?? "");
       })
       .catch(() => setIndexError(true));
+    fetch("/api/me", { cache: "no-store" })
+      .then(async (response) => {
+        const data = await response.json();
+        if (response.ok && data.authenticated) setAccount(data);
+        else setAccount({ authenticated: false });
+      })
+      .catch(() => setAccount({ authenticated: false }));
   }, []);
 
   const subjects = index?.subjects ?? [];
@@ -76,36 +84,47 @@ export default function Home() {
     setBusy(true);
     setError("");
     try {
-      if (mode === "mock") {
-        const packs = await Promise.all(orderedMock.map((slug) => loadPack(slug)));
-        const questions = orderedMock.flatMap((slug, i) => pickMockQuestions(packs[i], slug));
-        if (questions.length === 0) throw new Error("empty");
-        start({ mode: "mock", subjects: orderedMock, questions, minutes: minutesFor(questions.length) });
-      } else {
-        const pack = await loadPack(practiceSubject);
-        let questions = toSessionQuestions(pack, practiceSubject);
-        if (topic) questions = questions.filter((q) => q.topic === topic);
-        questions = shuffleKeepingPassages(questions);
-        if (count > 0) questions = questions.slice(0, count);
-        if (questions.length === 0) throw new Error("empty");
-        start({ mode: "practice", subjects: [practiceSubject], questions });
+      const subjects = mode === "mock" ? orderedMock : [practiceSubject];
+      const response = await fetch("/api/question-sessions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode,
+          subjects,
+          topic: mode === "practice" ? topic || null : null,
+          count: mode === "mock" ? mockTotal : count,
+        }),
+      });
+      const result = await response.json();
+      if (response.status === 401) {
+        setBusy(false);
+        router.push("/login?next=/");
+        return;
       }
+      if (response.status === 402) {
+        setBusy(false);
+        router.push("/subscription");
+        return;
+      }
+      if (!response.ok) {
+        if (result.error === "NO_QUESTIONS_AVAILABLE") throw new Error("No eligible questions are available for this selection.");
+        throw new Error(result.error ?? "Could not start this session.");
+      }
+      const questions = result.questions as SessionQuestion[];
+      if (!Array.isArray(questions) || questions.length === 0 || typeof result.issueId !== "string") {
+        throw new Error("The server did not issue a question session.");
+      }
+      start({
+        id: result.issueId,
+        mode,
+        subjects: Array.from(new Set(questions.map((question) => question.subject))),
+        questions,
+        minutes: mode === "mock" ? minutesFor(questions.length) : undefined,
+      });
       router.push("/session");
-    } catch {
-      setError("We could not load the questions. Connect to the internet once, then tap “Save for offline use”.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "We could not start the session. Check your connection and try again.");
       setBusy(false);
-    }
-  }
-
-  async function saveOffline() {
-    if (!index) return;
-    setOfflineState("busy");
-    try {
-      await Promise.all(index.subjects.map((s) => loadPack(s.slug)));
-      await Promise.all(["/session", "/results"].map((u) => fetch(u)));
-      setOfflineState("done");
-    } catch {
-      setOfflineState("error");
     }
   }
 
@@ -119,19 +138,29 @@ export default function Home() {
           <h1 className="text-2xl font-extrabold tracking-tight md:text-3xl">{APP_NAME}</h1>
           <p className="text-slate-600 dark:text-slate-400">{APP_TAGLINE}</p>
         </div>
-        <span
-          className={cx(
-            "chip shrink-0",
-            online ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200" : "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200",
-          )}
-        >
-          {online ? "Online" : "Offline"}
-        </span>
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+          {account?.authenticated
+            ? <Link className="btn-ghost !min-h-10 !px-3 text-sm" href="/dashboard">Dashboard{typeof account.questionsRemaining === "number" ? ` · ${account.questionsRemaining} left` : ""}</Link>
+            : <Link className="btn-ghost !min-h-10 !px-3 text-sm" href="/login">Sign in / Register</Link>}
+          <ThemeToggle />
+          <span className={cx("chip", online ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200" : "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200")}>
+            {online ? "Online" : "Offline"}
+          </span>
+        </div>
       </header>
+
+      {account?.authenticated && (
+        <section className="card flex flex-wrap items-center justify-between gap-3 border-brand-600">
+          <p className="text-sm">
+            <strong>{account.email}</strong> · {account.trialExpired ? "Trial ended" : `${account.questionsRemaining} of 20 trial questions remain`}
+          </p>
+          {(account.trialExpired || account.questionsRemaining === 0) && <Link href="/subscription" className="btn-primary !min-h-10 !px-4 text-sm">View subscription draft</Link>}
+        </section>
+      )}
 
       {isSample && (
         <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
-          Demo mode: these are a few sample questions for testing. Add your reviewed question files to see the full app.
+          Demo mode: the question bank currently contains sample questions for testing. An administrator can add reviewed questions from the admin dashboard.
         </p>
       )}
 
@@ -307,15 +336,11 @@ export default function Home() {
 
       <section className="card flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="font-bold">Practise without data</p>
+          <p className="font-bold">Offline sessions</p>
           <p className="text-sm text-slate-600 dark:text-slate-400">
-            Save all questions on this device once, then use the app anywhere, even offline.
+            Start a session while online. Questions already issued to this device remain available if your connection drops; the full question bank is not downloaded.
           </p>
         </div>
-        <button type="button" className="btn-ghost" disabled={!index || offlineState === "busy"} onClick={saveOffline}>
-          {offlineState === "busy" ? "Saving…" : offlineState === "done" ? "Saved ✓" : "Save for offline use"}
-        </button>
-        {offlineState === "error" && <p className="w-full text-sm text-red-600">Could not save. Check your connection and try again.</p>}
       </section>
 
       {hydrated && history.length > 0 && (
