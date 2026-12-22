@@ -24,41 +24,51 @@ The offline service worker only runs in the production build.
 - **Practice mode:** pick a subject, topic and number of questions. See the correct answer and explanation straight away.
 - **Results:** score, JAMB-style estimate out of 400, per-subject bars, weak topics, and a review of every question (filter by wrong, not answered, flagged). "Practise missed" starts a new practice from the questions you got wrong.
 - **Reliability:** every answer and the exam end time are saved on the device. A power cut, reload or closed browser does not lose progress or give extra time.
-- **Offline:** installable (PWA). "Save for offline use" stores all questions on the device.
+- **Offline:** installable (PWA). Questions issued for a signed-in session remain available on that device if the connection drops.
 - **Keyboard shortcuts** for computer labs: A to D (or 1 to 4) to answer, arrow keys to move, F to flag.
 - **Light and dark mode**, large tap targets, no web fonts to download.
 
-## Adding questions
+## Accounts, trials, and question management
 
-Each subject is one file in `public/data/<subject>.json`:
+The app uses Supabase Auth and Postgres for account registration, Google/Apple OAuth, attempt history, trial enforcement, and the admin-managed question bank. The full question bank is not served from `public/`; only questions issued to a signed-in student are returned by the authenticated API and retained for offline completion.
+
+1. Create a Supabase project and apply `supabase/migrations/20261221000000_accounts_trials_questions.sql` in the Supabase SQL editor.
+2. Copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `ADMIN_EMAILS` (comma-separated administrator email addresses). Never expose the service-role key to the browser.
+3. Configure the Supabase Auth redirect URL for your app at `/auth/callback`; enable Google and Apple providers in Supabase and enter each provider's credentials there.
+4. Run `npm run seed:supabase` once to import the included sample questions. Administrators can add, edit, publish, and delete questions at `/admin` without changing the source files.
+
+Administrators can also append a JSON question pack from the admin dashboard. Use the existing pack shape with a subject, optional pack-level year, and a `questions` array; each question needs a unique `id`, `number`, `topic`, `question`, four `options`, and `answer`. A question-level `year` overrides the pack year. Existing questions are never replaced during import; duplicate IDs are skipped. Imports are limited to 1,000 questions and 5 MB per file.
 
 ```json
 {
-  "subject": "Mathematics",
-  "exam": "JAMB-style",
-  "year": 2019,
-  "passages": [{ "id": "eng-p1", "text": "..." }],
+  "subject": "Biology",
+  "year": 2024,
   "questions": [
     {
-      "id": "mat-001",
+      "id": "bio-2024-001",
       "number": 1,
-      "topic": "Algebra",
-      "question": "Solve for x: 3x − 7 = 11",
-      "options": { "A": "4", "B": "5", "C": "6", "D": "7" },
-      "answer": "C",
-      "explanation": "Add 7 to both sides ...",
-      "passage_id": null,
-      "status": "reviewed"
+      "topic": "Cell biology",
+      "question": "Which organelle releases energy?",
+      "options": {
+        "A": "Ribosome",
+        "B": "Mitochondrion",
+        "C": "Nucleus",
+        "D": "Golgi body"
+      },
+      "answer": "B",
+      "status": "published"
     }
   ]
 }
 ```
 
-`npm run dev` and `npm run build` first run `scripts/build-index.mjs`. It checks every question (4 options, valid answer, unique id, passage exists) and rebuilds `public/data/index.json`. If anything is wrong it stops and tells you which question.
+New accounts receive a seven-day trial. Starting a session reserves the requested questions atomically on the server, up to 20 across the trial. The trial page is a non-billing draft; no pricing or payment flow is configured.
 
-To add a new subject: add the JSON file, then add its name and icon to `lib/subjects.ts`.
+Only the subject list and topic counts are public metadata. The complete sample bank is kept in `data/question-bank/` as seed input; `npm run dev` and `npm run build` validate it and regenerate the public metadata index. In the deployed application, add questions through the administrator dashboard.
 
-**The questions included are a few original samples for testing only.** Replace them with your own reviewed question bank. Only use past questions you have permission to use.
+The included questions are original samples for testing only. Replace them with reviewed questions you have permission to use.
+
+Run the focused checks with `npm test`, and production validation with `npm run build`.
 
 ## Changing the name and rules
 
@@ -67,11 +77,10 @@ To add a new subject: add the JSON file, then add its name and icon to `lib/subj
 
 ## Deploying
 
-Vercel works with no extra setup. After each deploy that changes the app, bump `VERSION` in `public/sw.js` so students get the update.
+Deploy to a host that supports Next.js server routes (for example Vercel), and provide the Supabase environment variables in the hosting settings. Configure the production callback URL and both OAuth providers in Supabase. After each deploy that changes the app, bump `VERSION` in `public/sw.js` so students get the update.
 
 ## Next steps
 
 - AI tutor (server route, key kept on the server; the button slot is already in the screens)
 - Math symbols with KaTeX
-- Student and centre accounts (Supabase), bulk student upload, scheduled mocks
-- Admin page for importing and reviewing questions
+- Bulk student upload and scheduled mocks

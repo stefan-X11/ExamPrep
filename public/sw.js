@@ -1,14 +1,16 @@
 /* Offline support for ExamReady NG.
  *
  * - Pages are saved on first install, so the app opens with no internet.
- * - Question files (/data/) are served from the saved copy and refreshed quietly when online.
+ * - Public subject metadata (/data/index.json) is served from the saved copy.
+ * - Issued question sessions stay in the app's local session store for offline completion.
  * - Bump VERSION when you deploy a new build so students get the update.
  */
-const VERSION = "v1";
+const VERSION = "v2";
 const SHELL = `shell-${VERSION}`;
 const RUNTIME = `runtime-${VERSION}`;
 const PAGES = ["/", "/session", "/results"];
 const EXTRA = ["/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png", "/data/index.json"];
+const NEVER_CACHE_NAVIGATION = ["/login", "/dashboard", "/admin", "/subscription", "/auth"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -97,7 +99,11 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname === "/sw.js") return;
 
   if (request.mode === "navigate") {
-    event.respondWith(pageStrategy(request));
+    if (NEVER_CACHE_NAVIGATION.some((path) => url.pathname === path || url.pathname.startsWith(`${path}/`))) {
+      event.respondWith(fetch(request));
+    } else {
+      event.respondWith(pageStrategy(request));
+    }
   } else if (url.pathname.startsWith("/data/")) {
     event.respondWith(staleWhileRevalidate(request));
   } else if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/")) {

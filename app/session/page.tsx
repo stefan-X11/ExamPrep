@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import ConfirmModal from "@/components/ConfirmModal";
 import Palette, { type CellState, type PaletteItem } from "@/components/Palette";
 import QuestionCard from "@/components/QuestionCard";
+import ThemeToggle from "@/components/ThemeToggle";
 import { TimerPill, useCountdown } from "@/components/Timer";
 import TutorSlot from "@/components/TutorSlot";
 import { useHydrated } from "@/lib/hooks";
@@ -36,6 +37,7 @@ function ActiveSession({ session }: { session: Session }) {
   const toggleFlag = useStore((s) => s.toggleFlag);
   const goTo = useStore((s) => s.goTo);
   const finish = useStore((s) => s.finish);
+  const markAttemptSynced = useStore((s) => s.markAttemptSynced);
 
   const [showPalette, setShowPalette] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -46,10 +48,26 @@ function ActiveSession({ session }: { session: Session }) {
   const chosen = answers[q.id];
   const reveal = !isMock && !!chosen;
 
-  const submit = useCallback(() => {
-    finish();
+  const submit = useCallback(async () => {
+    const attempt = finish();
+    if (attempt?.issueId) {
+      try {
+        const response = await fetch("/api/attempts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(attempt),
+        });
+        if (response.ok) {
+          markAttemptSynced(attempt.id);
+        } else {
+          window.alert("Your result is saved on this device but could not be synced to your account. It will retry when you open your dashboard online.");
+        }
+      } catch {
+        window.alert("Your result is saved on this device but could not be synced to your account. It will retry when you open your dashboard online.");
+      }
+    }
     router.replace("/results");
-  }, [finish, router]);
+  }, [finish, markAttemptSynced, router]);
 
   const left = useCountdown(session.endsAt, submit);
 
@@ -97,24 +115,30 @@ function ActiveSession({ session }: { session: Session }) {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
+      <header className={cx(
+        "sticky top-0 z-20 border-b backdrop-blur",
+        isMock
+          ? "border-brand-800 bg-brand-700 text-white"
+          : "border-slate-200 bg-white/95 dark:border-slate-800 dark:bg-slate-900/95",
+      )}>
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-3 py-2 md:px-5">
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              {isMock ? "Mock exam" : "Practice"}
+            <p className={cx("truncate text-xs font-bold uppercase tracking-wide", isMock ? "text-emerald-100" : "text-slate-500 dark:text-slate-400")}>
+              {isMock ? "UTME CBT · Mock examination" : "Practice"}
             </p>
             <p className="truncate text-base font-bold">
-              {subjectName(q.subject)} · Q{position + 1} of {subjectItems.length}
+              {subjectName(q.subject)} · Question {position + 1} of {subjectItems.length}
             </p>
           </div>
           {isMock && left !== null && <TimerPill ms={left} />}
-          <button type="button" className="btn-primary !min-h-[44px] !px-4" onClick={() => setConfirming(true)}>
+          <ThemeToggle compact />
+          <button type="button" className={cx("!min-h-[44px] !px-4", isMock ? "rounded-lg bg-amber-400 font-bold text-slate-950 hover:bg-amber-300" : "btn-primary")} onClick={() => setConfirming(true)}>
             {isMock ? "Submit" : "Finish"}
           </button>
         </div>
 
         {session.subjects.length > 1 && (
-          <div role="tablist" className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-3 md:px-5">
+          <div role="tablist" aria-label="Exam subjects" className="mx-auto flex max-w-6xl gap-1 overflow-x-auto border-b border-slate-200 bg-slate-100 px-3 dark:border-slate-800 dark:bg-slate-950 md:px-5">
             {session.subjects.map((slug) => {
               const first = questions.findIndex((x) => x.subject === slug);
               const inSubject = questions.filter((x) => x.subject === slug);
@@ -175,7 +199,10 @@ function ActiveSession({ session }: { session: Session }) {
 
         <aside className="hidden md:block">
           <div className="card sticky top-32 space-y-3">
-            <h2 className="font-bold">{subjectName(q.subject)}</h2>
+            <div>
+              <h2 className="font-bold">{isMock ? "Question navigation" : subjectName(q.subject)}</h2>
+              {isMock && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{subjectName(q.subject)} · {subjectItems.length} questions</p>}
+            </div>
             <Palette items={paletteItems} current={current} onGo={goTo} showResult={!isMock} />
           </div>
         </aside>

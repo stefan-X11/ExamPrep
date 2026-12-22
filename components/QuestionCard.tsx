@@ -27,6 +27,7 @@ export default function QuestionCard({ q, label, selected, reveal, locked, onSel
       <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
         <span className="chip">{label}</span>
         <span>{q.topic}</span>
+        {q.year != null && <span className="chip">Year {q.year}</span>}
       </div>
 
       <p className="whitespace-pre-line text-lg font-medium leading-snug md:text-xl">{q.question}</p>
