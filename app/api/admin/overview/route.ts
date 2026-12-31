@@ -12,7 +12,7 @@ export async function GET() {
 
   const [profiles, userRows, activeTrials, expiredTrials, attempts, attemptRows, questions] = await Promise.all([
     admin.service.from("profiles").select("id", { count: "exact", head: true }),
-    admin.service.from("profiles").select("id, email, account_type, created_at, trial_ends_at, trial_questions_reserved").order("created_at", { ascending: false }).limit(100),
+    admin.service.from("profiles").select("id, email, full_name, account_type, created_at, trial_ends_at, trial_questions_reserved").order("created_at", { ascending: false }).limit(100),
     admin.service.from("profiles").select("id", { count: "exact", head: true }).gt("trial_ends_at", new Date().toISOString()),
     admin.service.from("profiles").select("id", { count: "exact", head: true }).lte("trial_ends_at", new Date().toISOString()),
     admin.service.from("attempts").select("id", { count: "exact", head: true }),

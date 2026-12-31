@@ -3,6 +3,7 @@ create extension if not exists pgcrypto;
 create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   email text not null,
+  full_name text not null default '',
   account_type text not null check (account_type in ('student', 'school', 'ict_center', 'training_center')),
   created_at timestamptz not null default now(),
   trial_ends_at timestamptz not null default (now() + interval '7 days'),
@@ -17,13 +18,18 @@ set search_path = public, pg_temp
 as $$
 declare
   selected_type text := new.raw_user_meta_data ->> 'account_type';
+  selected_name text := coalesce(
+    nullif(trim(new.raw_user_meta_data ->> 'full_name'), ''),
+    nullif(trim(new.raw_user_meta_data ->> 'name'), ''),
+    split_part(coalesce(new.email, ''), '@', 1)
+  );
 begin
   if selected_type is null or selected_type not in ('student', 'school', 'ict_center', 'training_center') then
     selected_type := 'student';
   end if;
 
-  insert into public.profiles (id, email, account_type)
-  values (new.id, coalesce(new.email, ''), selected_type);
+  insert into public.profiles (id, email, full_name, account_type)
+  values (new.id, coalesce(new.email, ''), selected_name, selected_type);
   return new;
 end;
 $$;

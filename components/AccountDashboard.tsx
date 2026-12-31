@@ -10,6 +10,7 @@ interface AccountData {
   email: string;
   isAdmin: boolean;
   profile: {
+    full_name: string;
     account_type: string;
     created_at: string;
     trial_ends_at: string;
@@ -118,7 +119,8 @@ export default function AccountDashboard() {
         <div>
           <Link href="/" className="text-sm font-semibold text-brand-700 dark:text-brand-200">← ExamReady NG</Link>
           <h1 className="mt-2 text-3xl font-extrabold">Your dashboard</h1>
-          <p className="text-slate-600 dark:text-slate-400">{account?.email ?? "Loading account…"}</p>
+          <p className="text-slate-600 dark:text-slate-400">{account?.profile.full_name || account?.email || "Loading account…"}</p>
+          {account?.profile.full_name && account.profile.full_name !== account.email && <p className="text-sm text-slate-500 dark:text-slate-400">{account.email}</p>}
         </div>
         <div className="flex flex-wrap justify-end gap-2">
           <ThemeToggle />

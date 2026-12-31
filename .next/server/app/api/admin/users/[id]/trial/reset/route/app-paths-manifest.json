@@ -1,0 +1,3 @@
+{
+  "/api/admin/users/[id]/trial/reset/route": "app/api/admin/users/[id]/trial/reset/route.js"
+}

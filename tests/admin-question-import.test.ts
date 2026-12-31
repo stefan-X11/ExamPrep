@@ -37,6 +37,27 @@ describe("parseAdminQuestionImport", () => {
     assert.equal(result.duplicateIds, 1);
   });
 
+  it("flattens an array of yearly question packs", () => {
+    const result = parseAdminQuestionImport([
+      {
+        subject: "biology",
+        year: 1999,
+        questions: [{ ...question, id: "bio-1999-001" }],
+      },
+      {
+        subject: "biology",
+        year: 2000,
+        questions: [{ ...question, id: "bio-2000-001" }],
+      },
+    ]);
+
+    assert.equal(result.error, undefined);
+    assert.equal(result.questions.length, 2);
+    assert.equal(result.questions[0]?.subject, "biology");
+    assert.equal(result.questions[0]?.year, 1999);
+    assert.equal(result.questions[1]?.year, 2000);
+  });
+
   it("rejects malformed rows and unsupported question years", () => {
     const result = parseAdminQuestionImport([
       { ...question, subject: "biology", year: 1800 },

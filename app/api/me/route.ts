@@ -15,7 +15,7 @@ export async function GET() {
 
   const { data: profile, error } = await supabase
     .from("profiles")
-    .select("account_type, created_at, trial_ends_at, trial_questions_reserved")
+    .select("full_name, account_type, created_at, trial_ends_at, trial_questions_reserved")
     .eq("id", user.id)
     .maybeSingle();
 

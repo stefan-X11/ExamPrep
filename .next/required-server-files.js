@@ -107,6 +107,9 @@ self.__SERVER_FILES_MANIFEST={
       }
     },
     "outputFileTracingRoot": "C:\\Users\\ISTI\\OneDrive\\Documents\\GitHub\\ExamPrep",
+    "allowedDevOrigins": [
+      "192.168.0.200"
+    ],
     "enablePrerenderSourceMaps": true,
     "cacheComponents": false,
     "cacheLife": {
