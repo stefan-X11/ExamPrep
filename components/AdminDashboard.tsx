@@ -12,7 +12,7 @@ interface Overview {
   expiredTrials: number;
   attempts: number;
   questions: number;
-  usersList: { id: string; email: string; account_type: string; created_at: string; trial_ends_at: string; trial_questions_reserved: number }[];
+  usersList: { id: string; email: string; full_name: string; account_type: string; created_at: string; trial_ends_at: string; trial_questions_reserved: number }[];
   recentAttempts: { id: string; user_id: string; mode: "mock" | "practice"; attempted_at: string; subjects: string[]; total: number; correct: number }[];
 }
 
@@ -33,6 +33,32 @@ const EMPTY_QUESTION: EditableQuestion = {
   status: "published",
 };
 
+const QUESTION_PACK_TEMPLATE = {
+  subject: "biology",
+  year: 2024,
+  passages: [
+    { id: "passage-1", text: "Optional shared passage text." },
+  ],
+  questions: [
+    {
+      id: "bio-2024-001",
+      number: 1,
+      topic: "Cell biology",
+      question: "Which organelle releases energy?",
+      options: {
+        A: "Ribosome",
+        B: "Mitochondrion",
+        C: "Nucleus",
+        D: "Golgi body",
+      },
+      answer: "B",
+      explanation: "Mitochondria release energy through cellular respiration.",
+      passage_id: "passage-1",
+      status: "published",
+    },
+  ],
+};
+
 const accountLabels: Record<string, string> = {
   student: "Student",
   school: "School",
@@ -48,6 +74,7 @@ export default function AdminDashboard() {
   const [form, setForm] = useState<EditableQuestion>(EMPTY_QUESTION);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [resetBusyId, setResetBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -70,10 +97,6 @@ export default function AdminDashboard() {
     loadData().catch((cause: unknown) => setError(cause instanceof Error ? cause.message : "Could not load admin data."));
   }, [loadData]);
 
-  useEffect(() => {
-    setForm((current) => current.id ? current : { ...current, id: `admin-${crypto.randomUUID()}` });
-  }, []);
-
   function updateField<K extends keyof EditableQuestion>(field: K, value: EditableQuestion[K]) {
     setForm((current) => ({ ...current, [field]: value }));
   }
@@ -89,9 +112,9 @@ export default function AdminDashboard() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function beginNew(clearNotice = true) {
+  function closeEdit(clearNotice = true) {
     setEditing(false);
-    setForm({ ...EMPTY_QUESTION, id: `admin-${crypto.randomUUID()}` });
+    setForm(EMPTY_QUESTION);
     if (clearNotice) setNotice("");
   }
 
@@ -101,15 +124,15 @@ export default function AdminDashboard() {
     setError("");
     setNotice("");
     try {
-      const response = await fetch(editing ? `/api/admin/questions/${encodeURIComponent(form.id)}` : "/api/admin/questions", {
-        method: editing ? "PATCH" : "POST",
+      const response = await fetch(`/api/admin/questions/${encodeURIComponent(form.id)}`, {
+        method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Could not save question.");
-      setNotice(editing ? "Question updated." : "Question added.");
-      beginNew(false);
+      setNotice("Question updated.");
+      closeEdit(false);
       await loadData();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not save question.");
@@ -159,13 +182,43 @@ export default function AdminDashboard() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Could not delete question.");
       setNotice("Question deleted.");
-      if (form.id === question.id) beginNew(false);
+      if (form.id === question.id) closeEdit(false);
       await loadData();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not delete question.");
     } finally {
       setBusy(false);
     }
+
+  }
+
+  async function resetTrial(user: Overview["usersList"][number]) {
+    const name = user.full_name || user.email;
+    if (!window.confirm(`Reset the trial for ${name}? This starts a new 7-day period and restores all 20 questions.`)) return;
+    setResetBusyId(user.id);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch(`/api/admin/users/${encodeURIComponent(user.id)}/trial/reset`, { method: "POST" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "Could not reset the user trial.");
+      setNotice(`Trial reset for ${name}. The user has a new 7-day period and 20 questions.`);
+      await loadData();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not reset the user trial.");
+    } finally {
+      setResetBusyId(null);
+    }
+  }
+
+  function downloadTemplate() {
+    const blob = new Blob([JSON.stringify(QUESTION_PACK_TEMPLATE, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "examready-question-pack.json";
+    link.click();
+    URL.revokeObjectURL(url);
   }
 
   return (
@@ -202,15 +255,21 @@ export default function AdminDashboard() {
       <section className="card space-y-3">
         <h2 className="text-xl font-bold">Accounts and trials</h2>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[650px] text-left text-sm">
-            <thead><tr className="border-b border-slate-200 text-slate-500 dark:border-slate-700"><th className="p-2">Email</th><th className="p-2">Account type</th><th className="p-2">Joined</th><th className="p-2">Trial ends</th><th className="p-2">Used</th></tr></thead>
+          <table className="w-full min-w-[760px] text-left text-sm">
+            <thead><tr className="border-b border-slate-200 text-slate-500 dark:border-slate-700"><th className="p-2">Full name</th><th className="p-2">Email</th><th className="p-2">Account type</th><th className="p-2">Joined</th><th className="p-2">Trial ends</th><th className="p-2">Used</th><th className="p-2">Action</th></tr></thead>
             <tbody>{overview?.usersList.map((user) => (
               <tr key={user.id} className="border-b border-slate-100 dark:border-slate-800">
+                <td className="p-2">{user.full_name || "—"}</td>
                 <td className="p-2">{user.email}</td>
                 <td className="p-2">{accountLabels[user.account_type] ?? user.account_type}</td>
                 <td className="p-2">{new Date(user.created_at).toLocaleDateString()}</td>
                 <td className="p-2">{new Date(user.trial_ends_at).toLocaleDateString()}</td>
                 <td className="p-2">{user.trial_questions_reserved}/20</td>
+                <td className="p-2">
+                  <button type="button" className="btn-ghost !min-h-9 !px-3 !py-1 text-sm" disabled={resetBusyId === user.id} onClick={() => resetTrial(user)}>
+                    {resetBusyId === user.id ? "Resetting…" : "Reset trial"}
+                  </button>
+                </td>
               </tr>
             ))}</tbody>
           </table>
@@ -238,11 +297,11 @@ export default function AdminDashboard() {
         </div>
       </section>
 
-      <section className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <form className="card space-y-3" onSubmit={saveQuestion}>
+      <section className={editing ? "grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" : ""}>
+        {editing && <form className="card space-y-3" onSubmit={saveQuestion}>
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-xl font-bold">{editing ? "Edit question" : "Add a question"}</h2>
-            {editing && <button className="btn-ghost !min-h-10 !px-3 !py-1 text-sm" type="button" onClick={() => beginNew()}>New question</button>}
+            <h2 className="text-xl font-bold">Edit question</h2>
+            <button className="btn-ghost !min-h-10 !px-3 !py-1 text-sm" type="button" onClick={() => closeEdit()}>Close edit</button>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="space-y-1 text-sm font-semibold">Question ID
@@ -291,11 +350,20 @@ export default function AdminDashboard() {
           <label className="block space-y-1 text-sm font-semibold">Passage (optional)
             <textarea rows={3} value={form.passage ?? ""} onChange={(event) => updateField("passage", event.target.value)} className="w-full rounded-lg border border-slate-300 bg-white p-3 font-normal dark:border-slate-700 dark:bg-slate-950" />
           </label>
-          <button type="submit" className="btn-primary w-full" disabled={busy}>{busy ? "Saving…" : editing ? "Save changes" : "Add question"}</button>
-        </form>
+          <button type="submit" className="btn-primary w-full" disabled={busy}>{busy ? "Saving…" : "Save changes"}</button>
+        </form>}
 
-        <div className="card space-y-3">
-          <h2 className="text-xl font-bold">Question bank</h2>
+        <details className="card">
+          <summary className="cursor-pointer list-none rounded-lg font-semibold">
+            <span className="flex items-center justify-between gap-3">
+              <span>
+                <span className="block text-xl font-bold">Question bank</span>
+                <span className="block text-sm font-normal text-slate-500 dark:text-slate-400">{questionCount} questions · Open to review</span>
+              </span>
+              <span aria-hidden="true" className="text-xl">⌄</span>
+            </span>
+          </summary>
+          <div className="mt-4 space-y-3">
           <p className="text-sm text-slate-500">Showing {questionOffset + 1}–{Math.min(questionOffset + questions.length, questionCount)} of {questionCount}. Draft and unverified items are not issued to students.</p>
           <div className="max-h-[720px] space-y-2 overflow-y-auto">
             {questions.map((question) => (
@@ -319,7 +387,8 @@ export default function AdminDashboard() {
             <button type="button" className="btn-ghost !min-h-10 !px-3 text-sm" disabled={questionOffset === 0} onClick={() => setQuestionOffset((offset) => Math.max(0, offset - 100))}>Previous</button>
             <button type="button" className="btn-ghost !min-h-10 !px-3 text-sm" disabled={questionOffset + 100 >= questionCount} onClick={() => setQuestionOffset((offset) => offset + 100)}>Next</button>
           </div>
-        </div>
+          </div>
+        </details>
       </section>
 
     <form className="card space-y-3" onSubmit={importQuestions}>
@@ -333,6 +402,16 @@ export default function AdminDashboard() {
         <input required type="file" name="file" accept=".json,application/json" className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:font-semibold dark:file:bg-slate-800" />
       </label>
       <button type="submit" className="btn-primary" disabled={busy}>{busy ? "Importing…" : "Import questions"}</button>
+      <details className="rounded-xl border border-slate-200 p-3 text-sm dark:border-slate-700">
+        <summary className="cursor-pointer font-semibold">See JSON format and download a template</summary>
+        <div className="mt-3 space-y-3 text-slate-600 dark:text-slate-400">
+          <p>A file can be a subject pack object, an array of question objects, or one question object. A subject pack can provide a default subject and year for all questions.</p>
+          <p><strong>Required question fields:</strong> <code>id</code>, <code>number</code>, <code>topic</code>, <code>question</code>, <code>options</code> with A/B/C/D, and <code>answer</code>. A subject is required either in the pack or on each question.</p>
+          <p><strong>Optional fields:</strong> <code>subject</code>, <code>year</code>, <code>explanation</code>, <code>image</code>, <code>passage_id</code>, <code>passage</code>, and <code>status</code> (<code>draft</code>, <code>unverified</code>, <code>reviewed</code>, <code>published</code>, or <code>sample</code>). Pack-level <code>passages</code> maps passage IDs to text.</p>
+          <pre className="max-h-80 overflow-auto rounded-lg bg-slate-950 p-3 text-xs text-slate-100">{JSON.stringify(QUESTION_PACK_TEMPLATE, null, 2)}</pre>
+          <button type="button" className="btn-ghost" onClick={downloadTemplate}>Download example JSON</button>
+        </div>
+      </details>
     </form>
 
     </main>

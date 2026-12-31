@@ -1,7 +1,21 @@
 {
   "/_global-error/page": "/_global-error",
   "/_not-found/page": "/_not-found",
+  "/admin/page": "/admin",
+  "/api/admin/overview/route": "/api/admin/overview",
+  "/api/admin/questions/[id]/route": "/api/admin/questions/[id]",
+  "/api/admin/questions/import/route": "/api/admin/questions/import",
+  "/api/admin/questions/route": "/api/admin/questions",
+  "/api/admin/users/[id]/trial/reset/route": "/api/admin/users/[id]/trial/reset",
+  "/api/attempts/route": "/api/attempts",
+  "/api/me/route": "/api/me",
+  "/api/question-index/route": "/api/question-index",
+  "/api/question-sessions/route": "/api/question-sessions",
+  "/auth/callback/route": "/auth/callback",
+  "/dashboard/page": "/dashboard",
+  "/login/page": "/login",
   "/page": "/",
   "/results/page": "/results",
-  "/session/page": "/session"
+  "/session/page": "/session",
+  "/subscription/page": "/subscription"
 }

@@ -36,7 +36,24 @@
     "afterFiles": [],
     "fallback": []
   },
-  "dynamicRoutes": [],
+  "dynamicRoutes": [
+    {
+      "page": "/api/admin/questions/[id]",
+      "regex": "^/api/admin/questions/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/admin/questions/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/admin/users/[id]/trial/reset",
+      "regex": "^/api/admin/users/([^/]+?)/trial/reset(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/admin/users/(?<nxtPid>[^/]+?)/trial/reset(?:/)?$"
+    }
+  ],
   "staticRoutes": [
     {
       "page": "/",
@@ -57,6 +74,72 @@
       "namedRegex": "^/_not\\-found(?:/)?$"
     },
     {
+      "page": "/admin",
+      "regex": "^/admin(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin(?:/)?$"
+    },
+    {
+      "page": "/api/admin/overview",
+      "regex": "^/api/admin/overview(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/admin/overview(?:/)?$"
+    },
+    {
+      "page": "/api/admin/questions",
+      "regex": "^/api/admin/questions(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/admin/questions(?:/)?$"
+    },
+    {
+      "page": "/api/admin/questions/import",
+      "regex": "^/api/admin/questions/import(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/admin/questions/import(?:/)?$"
+    },
+    {
+      "page": "/api/attempts",
+      "regex": "^/api/attempts(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/attempts(?:/)?$"
+    },
+    {
+      "page": "/api/me",
+      "regex": "^/api/me(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/me(?:/)?$"
+    },
+    {
+      "page": "/api/question-index",
+      "regex": "^/api/question\\-index(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/question\\-index(?:/)?$"
+    },
+    {
+      "page": "/api/question-sessions",
+      "regex": "^/api/question\\-sessions(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/question\\-sessions(?:/)?$"
+    },
+    {
+      "page": "/auth/callback",
+      "regex": "^/auth/callback(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/auth/callback(?:/)?$"
+    },
+    {
+      "page": "/dashboard",
+      "regex": "^/dashboard(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/dashboard(?:/)?$"
+    },
+    {
+      "page": "/login",
+      "regex": "^/login(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/login(?:/)?$"
+    },
+    {
       "page": "/results",
       "regex": "^/results(?:/)?$",
       "routeKeys": {},
@@ -67,6 +150,12 @@
       "regex": "^/session(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/session(?:/)?$"
+    },
+    {
+      "page": "/subscription",
+      "regex": "^/subscription(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/subscription(?:/)?$"
     }
   ],
   "dataRoutes": [],

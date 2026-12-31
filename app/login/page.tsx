@@ -51,13 +51,15 @@ function generatePassword(): string {
 
 export default function LoginPage() {
   const [registering, setRegistering] = useState(true);
+  const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [accountType, setAccountType] = useState<(typeof ACCOUNT_TYPES)[number][0]>("student");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const configured = !!getPublicSupabaseConfig();
+  const [configured, setConfigured] = useState(false);
+  useEffect(() => { setConfigured(!!getPublicSupabaseConfig()); }, []);
   const [providerError, setProviderError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -66,6 +68,10 @@ export default function LoginPage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (registering && fullName.trim().length === 0) {
+      setMessage("Enter your full name.");
+      return;
+    }
     const supabase = getSupabaseBrowserClient();
     if (!supabase) {
       setMessage("Authentication is not configured. Set the Supabase URL and public key to enable sign-in.");
@@ -83,7 +89,7 @@ export default function LoginPage() {
           email: email.trim(),
           password,
           options: {
-            data: { account_type: accountType },
+            data: { account_type: accountType, full_name: fullName.trim() },
             emailRedirectTo: redirectTo.toString(),
           },
         })
@@ -151,6 +157,12 @@ export default function LoginPage() {
               <select className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 dark:border-slate-700 dark:bg-slate-950" value={accountType} onChange={(event) => setAccountType(event.target.value as typeof accountType)}>
                 {ACCOUNT_TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
+            </label>
+          )}
+          {registering && (
+            <label className="block space-y-1">
+              <span className="text-sm font-semibold">Full name</span>
+              <input autoComplete="name" type="text" required maxLength={120} pattern={".*\\S.*"} title="Enter your full name." className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 dark:border-slate-700 dark:bg-slate-950" value={fullName} onChange={(event) => setFullName(event.target.value)} />
             </label>
           )}
           <label className="block space-y-1">

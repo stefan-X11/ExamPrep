@@ -10,6 +10,13 @@ export interface AdminQuestionImportResult {
   error?: string;
 }
 
+interface ImportRow {
+  value: unknown;
+  defaultSubject?: unknown;
+  defaultYear?: unknown;
+  rawPassages?: unknown;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
@@ -31,22 +38,37 @@ function invalidImport(error: string): AdminQuestionImportResult {
 }
 
 export function parseAdminQuestionImport(value: unknown): AdminQuestionImportResult {
-  let rows: unknown[];
-  let defaultSubject: unknown;
-  let defaultYear: unknown;
-  let rawPassages: unknown;
+  let rows: ImportRow[];
 
   if (Array.isArray(value)) {
-    rows = value;
+    rows = [];
+    for (const item of value) {
+      if (isRecord(item) && Array.isArray(item.questions)) {
+        for (const question of item.questions) {
+          rows.push({
+            value: question,
+            defaultSubject: item.subject,
+            defaultYear: item.year,
+            rawPassages: item.passages,
+          });
+        }
+      } else if (isRecord(item) && "questions" in item) {
+        return invalidImport("A question pack in the array must have a questions array.");
+      } else {
+        rows.push({ value: item });
+      }
+    }
   } else if (isRecord(value) && Array.isArray(value.questions)) {
-    rows = value.questions;
-    defaultSubject = value.subject;
-    defaultYear = value.year;
-    rawPassages = value.passages;
+    rows = value.questions.map((question) => ({
+      value: question,
+      defaultSubject: value.subject,
+      defaultYear: value.year,
+      rawPassages: value.passages,
+    }));
   } else if (isRecord(value) && "questions" in value) {
     return invalidImport("The question pack must have a questions array.");
   } else if (isRecord(value)) {
-    rows = [value];
+    rows = [{ value }];
   } else {
     return invalidImport("Upload a question pack or an array of question objects.");
   }
@@ -55,28 +77,28 @@ export function parseAdminQuestionImport(value: unknown): AdminQuestionImportRes
   if (rows.length > MAX_QUESTION_IMPORT_COUNT) {
     return invalidImport(`A single import can contain at most ${MAX_QUESTION_IMPORT_COUNT} questions.`);
   }
-  if (defaultYear !== undefined && defaultYear !== null && !isQuestionYear(defaultYear)) {
-    return invalidImport("The question pack year must be a whole year from 1900 to 2100.");
-  }
-
-  const passages = new Map<string, string>();
-  if (Array.isArray(rawPassages)) {
-    for (const passage of rawPassages) {
-      if (isRecord(passage) && typeof passage.id === "string" && typeof passage.text === "string") {
-        passages.set(passage.id, passage.text);
-      }
-    }
-  }
-
   const questions: AdminQuestion[] = [];
   const seenIds = new Set<string>();
   const invalidRows: number[] = [];
   let duplicateIds = 0;
 
-  rows.forEach((value, index) => {
+  rows.forEach((row, index) => {
+    const { value, defaultSubject, defaultYear, rawPassages } = row;
     if (!isRecord(value)) {
       invalidRows.push(index + 1);
       return;
+    }
+    if (defaultYear !== undefined && defaultYear !== null && !isQuestionYear(defaultYear)) {
+      invalidRows.push(index + 1);
+      return;
+    }
+    const passages = new Map<string, string>();
+    if (Array.isArray(rawPassages)) {
+      for (const passage of rawPassages) {
+        if (isRecord(passage) && typeof passage.id === "string" && typeof passage.text === "string") {
+          passages.set(passage.id, passage.text);
+        }
+      }
     }
     const subject = resolveSubject(value.subject ?? defaultSubject);
     const passageId = typeof value.passage_id === "string" ? value.passage_id : null;
