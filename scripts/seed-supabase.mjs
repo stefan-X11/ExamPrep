@@ -21,6 +21,7 @@ for (const file of files) {
   const passages = new Map((pack.passages ?? []).map((passage) => [passage.id, passage.text]));
   for (const [index, question] of (pack.questions ?? []).entries()) {
     const status = question.status ?? "published";
+    if (status === "sample") continue;
     rows.push({
       id: question.id,
       subject,
@@ -35,7 +36,7 @@ for (const file of files) {
       passage: question.passage_id ? passages.get(question.passage_id) ?? null : null,
       year: question.year ?? pack.year ?? null,
       status,
-      is_published: ["published", "reviewed", "sample"].includes(status),
+      is_published: ["published", "reviewed"].includes(status),
     });
   }
 }

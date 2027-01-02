@@ -17,9 +17,7 @@ const subjects = [];
 for (const file of files) {
   const slug = file.replace(/\.json$/, "");
   const pack = JSON.parse(readFileSync(join(dir, file), "utf8"));
-  const passageIds = new Set((pack.passages ?? []).map((p) => p.id));
   const topics = new Map();
-  let sample = true;
 
   for (const q of pack.questions ?? []) {
     const where = `${file} #${q.number ?? "?"}`;
@@ -32,9 +30,6 @@ for (const file of files) {
       if (!q.options || !String(q.options[k] ?? "").trim()) problems.push(`${where}: option ${k} is empty`);
     }
     if (!["A", "B", "C", "D"].includes(q.answer)) problems.push(`${where}: answer must be A, B, C or D`);
-    if (q.passage_id && !passageIds.has(q.passage_id)) problems.push(`${where}: unknown passage ${q.passage_id}`);
-
-    if (q.status !== "sample") sample = false;
     const topic = q.topic || "General";
     topics.set(topic, (topics.get(topic) ?? 0) + 1);
   }
@@ -43,7 +38,6 @@ for (const file of files) {
     slug,
     name: pack.subject ?? slug,
     count: (pack.questions ?? []).length,
-    sample,
     topics: [...topics.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => a.name.localeCompare(b.name)),
   });
 }

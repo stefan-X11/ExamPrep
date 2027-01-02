@@ -8,7 +8,7 @@ import { APP_NAME, APP_TAGLINE, MAX_MOCK_SUBJECTS } from "@/lib/config";
 import { loadIndex, minutesFor, mockTarget } from "@/lib/data";
 import { useHydrated, useOnline } from "@/lib/hooks";
 import { useStore } from "@/lib/store";
-import { subjectMeta, subjectName } from "@/lib/subjects";
+import { FACULTIES, facultyForSubject, subjectMeta, subjectName } from "@/lib/subjects";
 import type { Mode, QuestionIndex, SessionQuestion } from "@/lib/types";
 import { cx, formatDuration } from "@/lib/utils";
 
@@ -54,7 +54,6 @@ export default function Home() {
   }, []);
 
   const subjects = index?.subjects ?? [];
-  const isSample = subjects.length > 0 && subjects.every((s) => s.sample);
   const inProgress = hydrated && session && !session.finishedAt ? session : null;
   const finished = hydrated && session && session.finishedAt ? session : null;
 
@@ -64,6 +63,16 @@ export default function Home() {
   );
 
   const orderedMock = subjects.map((s) => s.slug).filter((s) => mockSubjects.includes(s));
+  const facultyGroups = [
+    ...FACULTIES.map((faculty) => ({
+      faculty,
+      subjects: subjects.filter((subject) => facultyForSubject(subject.slug) === faculty),
+    })),
+    {
+      faculty: "Other subjects",
+      subjects: subjects.filter((subject) => facultyForSubject(subject.slug) === "Other subjects"),
+    },
+  ].filter((group) => group.subjects.length > 0);
   const mockTotal = orderedMock.reduce((n, slug) => {
     const available = subjects.find((s) => s.slug === slug)?.count ?? 0;
     return n + Math.min(available, mockTarget(slug));
@@ -133,12 +142,12 @@ export default function Home() {
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-5 px-4 pt-6">
-      <header className="flex items-start justify-between gap-3">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight md:text-3xl">{APP_NAME}</h1>
           <p className="text-slate-600 dark:text-slate-400">{APP_TAGLINE}</p>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+        <div className="flex flex-wrap items-center justify-start gap-2 sm:shrink-0 sm:justify-end">
           {account?.authenticated
             ? <Link className="btn-ghost !min-h-10 !px-3 text-sm" href="/dashboard">Dashboard{typeof account.questionsRemaining === "number" ? ` · ${account.questionsRemaining} left` : ""}</Link>
             : <Link className="btn-ghost !min-h-10 !px-3 text-sm" href="/login">Sign in / Register</Link>}
@@ -156,12 +165,6 @@ export default function Home() {
           </p>
           {(account.trialExpired || account.questionsRemaining === 0) && <Link href="/subscription" className="btn-primary !min-h-10 !px-4 text-sm">View subscription draft</Link>}
         </section>
-      )}
-
-      {isSample && (
-        <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
-          Demo mode: the question bank currently contains sample questions for testing. An administrator can add reviewed questions from the admin dashboard.
-        </p>
       )}
 
       {inProgress && (
@@ -205,49 +208,61 @@ export default function Home() {
 
         {indexError && <p className="text-red-600">Could not load the subject list. Check your connection and refresh.</p>}
         {!index && !indexError && <p className="text-slate-500">Loading subjects…</p>}
+        {index && !subjects.some((subject) => subject.count > 0) && (
+          <p className="rounded-xl bg-slate-100 p-3 text-sm text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+            No published questions are available yet. An administrator can add questions from the admin dashboard.
+          </p>
+        )}
 
         {index && mode === "mock" && (
           <div className="space-y-3">
             <p className="text-sm text-slate-600 dark:text-slate-400">
               A timed exam like the real CBT. English is compulsory; pick up to {MAX_MOCK_SUBJECTS - 1} more subjects.
             </p>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {subjects.map((s) => {
-                const meta = subjectMeta(s.slug);
-                const on = mockSubjects.includes(s.slug);
-                const full = !on && mockSubjects.length >= MAX_MOCK_SUBJECTS;
-                return (
-                  <button
-                    key={s.slug}
-                    type="button"
-                    role="checkbox"
-                    aria-checked={on}
-                    disabled={full}
-                    onClick={() => toggleMock(s.slug)}
-                    className={cx(
-                      "flex min-h-[60px] items-center gap-3 rounded-xl border-2 p-3 text-left transition disabled:opacity-40",
-                      on ? "border-brand-600 bg-brand-50 dark:bg-brand-900/40" : "border-slate-200 dark:border-slate-700",
-                    )}
-                  >
-                    <span aria-hidden className="text-2xl">{meta.emoji}</span>
-                    <span className="flex-1">
-                      <span className="block font-semibold">{meta.name}</span>
-                      <span className="block text-xs text-slate-500 dark:text-slate-400">
-                        {meta.compulsory ? "Compulsory · " : ""}{Math.min(s.count, mockTarget(s.slug))} questions
-                      </span>
-                    </span>
-                    <span
-                      aria-hidden
-                      className={cx(
-                        "flex h-6 w-6 items-center justify-center rounded-md border-2 text-sm font-bold",
-                        on ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300 dark:border-slate-600",
-                      )}
-                    >
-                      {on ? "✓" : ""}
-                    </span>
-                  </button>
-                );
-              })}
+            <div className="space-y-4">
+              {facultyGroups.map((group) => (
+                <section key={group.faculty} className="space-y-2">
+                  <h3 className="text-sm font-bold text-slate-700 dark:text-slate-300">{group.faculty}</h3>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {group.subjects.map((s) => {
+                      const meta = subjectMeta(s.slug);
+                      const on = mockSubjects.includes(s.slug);
+                      const full = !on && mockSubjects.length >= MAX_MOCK_SUBJECTS;
+                      return (
+                        <button
+                          key={s.slug}
+                          type="button"
+                          role="checkbox"
+                          aria-checked={on}
+                          disabled={full}
+                          onClick={() => toggleMock(s.slug)}
+                          className={cx(
+                            "flex min-h-[60px] items-center gap-3 rounded-xl border-2 p-3 text-left transition disabled:opacity-40",
+                            on ? "border-brand-600 bg-brand-50 dark:bg-brand-900/40" : "border-slate-200 dark:border-slate-700",
+                          )}
+                        >
+                          <span aria-hidden className="text-2xl">{meta.emoji}</span>
+                          <span className="flex-1">
+                            <span className="block font-semibold">{meta.name}</span>
+                            <span className="block text-xs text-slate-500 dark:text-slate-400">
+                              {meta.compulsory ? "Compulsory · " : ""}{Math.min(s.count, mockTarget(s.slug))} questions
+                            </span>
+                          </span>
+                          <span
+                            aria-hidden
+                            className={cx(
+                              "flex h-6 w-6 items-center justify-center rounded-md border-2 text-sm font-bold",
+                              on ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300 dark:border-slate-600",
+                            )}
+                          >
+                            {on ? "✓" : ""}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              ))}
             </div>
             <p className="text-sm font-semibold">
               {mockTotal} questions · {minutesFor(mockTotal)} minutes
@@ -263,47 +278,34 @@ export default function Home() {
 
             <div>
               <p className="mb-2 text-sm font-semibold">Subject</p>
-              <div className="flex flex-wrap gap-2">
-                {subjects.map((s) => (
-                  <button
-                    key={s.slug}
-                    type="button"
-                    onClick={() => {
-                      setPracticeSubject(s.slug);
-                      setTopic("");
-                    }}
-                    className={cx(
-                      "min-h-[44px] rounded-full border-2 px-4 text-sm font-semibold",
-                      practiceSubject === s.slug
-                        ? "border-brand-600 bg-brand-600 text-white"
-                        : "border-slate-200 dark:border-slate-700",
-                    )}
-                  >
-                    {subjectName(s.slug)}
-                  </button>
+              <select
+                value={practiceSubject}
+                onChange={(event) => {
+                  setPracticeSubject(event.target.value);
+                  setTopic("");
+                }}
+                className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 dark:border-slate-700 dark:bg-slate-950"
+              >
+                {facultyGroups.map((group) => (
+                  <optgroup key={group.faculty} label={group.faculty}>
+                    {group.subjects.map((subject) => (
+                      <option key={subject.slug} value={subject.slug}>{subjectName(subject.slug)}</option>
+                    ))}
+                  </optgroup>
                 ))}
-              </div>
+              </select>
             </div>
 
             <div>
               <p className="mb-2 text-sm font-semibold">Topic</p>
-              <div className="flex flex-wrap gap-2">
-                {[{ name: "", count: 0 }, ...practiceTopics].map((t) => (
-                  <button
-                    key={t.name || "all"}
-                    type="button"
-                    onClick={() => setTopic(t.name)}
-                    className={cx(
-                      "min-h-[40px] rounded-full border px-3 text-sm",
-                      topic === t.name
-                        ? "border-brand-600 bg-brand-50 font-semibold text-brand-800 dark:bg-brand-900/40 dark:text-brand-100"
-                        : "border-slate-300 dark:border-slate-700",
-                    )}
-                  >
-                    {t.name || "All topics"}
-                  </button>
-                ))}
-              </div>
+              <select
+                value={topic}
+                onChange={(event) => setTopic(event.target.value)}
+                className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 dark:border-slate-700 dark:bg-slate-950"
+              >
+                <option value="">All topics</option>
+                {practiceTopics.map((entry) => <option key={entry.name} value={entry.name}>{entry.name}</option>)}
+              </select>
             </div>
 
             <div>

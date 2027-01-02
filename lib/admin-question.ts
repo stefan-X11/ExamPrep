@@ -22,7 +22,7 @@ export function parseAdminQuestion(value: unknown): AdminQuestion | null {
   if (typeof input.answer !== "string" || !OPTION_KEYS.includes(input.answer as OptionKey)) return null;
   if (
     input.status !== undefined &&
-    !["draft", "unverified", "reviewed", "published", "sample"].includes(String(input.status))
+    !["draft", "unverified", "reviewed", "published"].includes(String(input.status))
   ) return null;
   for (const key of ["explanation", "image", "passage_id", "passage"]) {
     const field = input[key];
@@ -54,6 +54,6 @@ export function parseAdminQuestion(value: unknown): AdminQuestion | null {
     passage: typeof input.passage === "string" ? input.passage : null,
     year: typeof input.year === "number" ? input.year : null,
     status,
-    is_published: status === "published" || status === "reviewed" || status === "sample",
+    is_published: status === "published" || status === "reviewed",
   };
 }

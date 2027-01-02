@@ -43,11 +43,12 @@ function Results({ session }: { session: Session }) {
   const [filter, setFilter] = useState<Filter>("all");
 
   const isMock = session.mode === "mock";
+  const percentage = score.jamb ? Math.round(score.jamb.score / 4) : score.percent;
   const timeUp = !!session.endsAt && !!session.finishedAt && session.finishedAt >= session.endsAt - 1000;
   const duration = ((session.finishedAt ?? session.startedAt) - session.startedAt) / 1000;
 
   const message =
-    score.percent >= 70 ? "Excellent work!" : score.percent >= 50 ? "Good effort. Keep going!" : "Keep practising. You will improve.";
+    percentage >= 70 ? "Excellent work!" : percentage >= 50 ? "Good effort. Keep going!" : "Keep practising. You will improve.";
 
   // Question numbers restart for each subject, like the exam screen.
   const rows = useMemo(() => {
@@ -107,7 +108,7 @@ function Results({ session }: { session: Session }) {
         <ThemeToggle />
       </header>
 
-      <section className="card flex items-center gap-5">
+      <section className="card flex flex-col items-center gap-4 sm:flex-row sm:gap-5">
         <div className="relative h-28 w-28 shrink-0">
           <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden>
             <circle cx="50" cy="50" r="44" fill="none" strokeWidth="9" className="stroke-slate-200 dark:stroke-slate-800" />
@@ -118,20 +119,20 @@ function Results({ session }: { session: Session }) {
               fill="none"
               strokeWidth="9"
               strokeLinecap="round"
-              className={score.percent >= 60 ? "stroke-emerald-500" : score.percent >= 40 ? "stroke-amber-500" : "stroke-red-500"}
+              className={percentage >= 60 ? "stroke-emerald-500" : percentage >= 40 ? "stroke-amber-500" : "stroke-red-500"}
               strokeDasharray={ring}
-              strokeDashoffset={ring * (1 - score.percent / 100)}
+              strokeDashoffset={ring * (1 - percentage / 100)}
             />
           </svg>
-          <div className="absolute inset-0 flex items-center justify-center text-2xl font-extrabold">{score.percent}%</div>
+          <div className="absolute inset-0 flex items-center justify-center text-2xl font-extrabold">{percentage}%</div>
         </div>
-        <div className="space-y-1">
+        <div className="min-w-0 space-y-1 text-center sm:text-left">
           <p className="text-xl font-bold">
             {score.correct} of {score.total} correct
           </p>
           {score.jamb && (
             <p className="font-semibold text-brand-700 dark:text-brand-100">
-              Estimated score: {score.jamb.score} / {score.jamb.max}
+              Mock score: {score.jamb.score} / 400 · {percentage}%
             </p>
           )}
           <p className="text-sm text-slate-600 dark:text-slate-400">

@@ -49,9 +49,11 @@ export function scoreSession(session: Session): Score {
   // JAMB-style: each subject is scaled to 100, so four subjects give a score out of 400.
   let jamb: Score["jamb"] = null;
   if (session.mode === "mock") {
-    const subjects = Object.values(bySubject);
-    const score = subjects.reduce((sum, s) => sum + (s.total ? Math.round((s.correct / s.total) * 100) : 0), 0);
-    jamb = { score, max: subjects.length * 100 };
+    const score = Object.values(bySubject).reduce(
+      (sum, subject) => sum + (subject.total ? Math.round((subject.correct / subject.total) * 100) : 0),
+      0,
+    );
+    jamb = { score, max: 400 };
   }
 
   return {

@@ -12,7 +12,7 @@ export interface Question {
   image?: string | null;
   passage_id?: string | null;
   year?: number | null;
-  status?: "draft" | "unverified" | "reviewed" | "published" | "sample";
+  status?: "draft" | "unverified" | "reviewed" | "published";
 }
 
 export interface Passage {
@@ -32,7 +32,6 @@ export interface IndexSubject {
   slug: string;
   name: string;
   count: number;
-  sample: boolean;
   topics: { name: string; count: number }[];
 }
 

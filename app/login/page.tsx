@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import ThemeToggle from "@/components/ThemeToggle";
+import { NIGERIAN_STATES, type NigerianState } from "@/lib/nigerian-states";
 import { getPublicSupabaseConfig } from "@/lib/supabase/config";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
 
@@ -56,6 +57,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [accountType, setAccountType] = useState<(typeof ACCOUNT_TYPES)[number][0]>("student");
+  const [state, setState] = useState<NigerianState | "">("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [configured, setConfigured] = useState(false);
@@ -70,6 +72,10 @@ export default function LoginPage() {
     event.preventDefault();
     if (registering && fullName.trim().length === 0) {
       setMessage("Enter your full name.");
+      return;
+    }
+    if (registering && !state) {
+      setMessage("Select your state.");
       return;
     }
     const supabase = getSupabaseBrowserClient();
@@ -89,7 +95,7 @@ export default function LoginPage() {
           email: email.trim(),
           password,
           options: {
-            data: { account_type: accountType, full_name: fullName.trim() },
+            data: { account_type: accountType, full_name: fullName.trim(), state },
             emailRedirectTo: redirectTo.toString(),
           },
         })
@@ -118,7 +124,10 @@ export default function LoginPage() {
     const next = new URLSearchParams(window.location.search).get("next");
     const callback = new URL("/auth/callback", window.location.origin);
     if (next?.startsWith("/") && !next.startsWith("//")) callback.searchParams.set("next", next);
-    if (registering) callback.searchParams.set("account_type", accountType);
+    if (registering) {
+      callback.searchParams.set("account_type", accountType);
+      if (state) callback.searchParams.set("registration_state", state);
+    }
     const { error } = await supabase.auth.signInWithOAuth({
       provider,
       options: { redirectTo: callback.toString() },
@@ -163,6 +172,21 @@ export default function LoginPage() {
             <label className="block space-y-1">
               <span className="text-sm font-semibold">Full name</span>
               <input autoComplete="name" type="text" required maxLength={120} pattern={".*\\S.*"} title="Enter your full name." className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 dark:border-slate-700 dark:bg-slate-950" value={fullName} onChange={(event) => setFullName(event.target.value)} />
+            </label>
+          )}
+          {registering && (
+            <label className="block space-y-1">
+              <span className="text-sm font-semibold">State</span>
+              <select
+                autoComplete="address-level1"
+                required
+                value={state}
+                onChange={(event) => setState(event.target.value as NigerianState | "")}
+                className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 dark:border-slate-700 dark:bg-slate-950"
+              >
+                <option value="">Select your state</option>
+                {NIGERIAN_STATES.map((stateName) => <option key={stateName} value={stateName}>{stateName}</option>)}
+              </select>
             </label>
           )}
           <label className="block space-y-1">

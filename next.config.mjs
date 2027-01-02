@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  distDir: ".next-build",
   reactStrictMode: true,
   poweredByHeader: false,
   allowedDevOrigins: ["192.168.0.200"],

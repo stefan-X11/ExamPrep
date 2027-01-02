@@ -36,4 +36,8 @@ describe("parseAdminQuestion", () => {
     assert.equal(parseAdminQuestion({ ...validQuestion, options: { ...validQuestion.options, D: "" } }), null);
     assert.equal(parseAdminQuestion({ ...validQuestion, answer: "E" }), null);
   });
+
+  it("rejects demo sample questions", () => {
+    assert.equal(parseAdminQuestion({ ...validQuestion, status: "sample" }), null);
+  });
 });

@@ -8,7 +8,7 @@
     "dev": "node scripts/build-index.mjs && next dev",
     "build": "node scripts/build-index.mjs && next build",
     "start": "next start",
-    "test": "tsx --test tests/question-request.test.ts tests/admin-question.test.ts tests/admin-question-import.test.ts",
+    "test": "tsx --test tests/question-request.test.ts tests/admin-question.test.ts tests/admin-question-import.test.ts tests/score.test.ts tests/nigerian-states.test.ts",
     "seed:supabase": "node scripts/seed-supabase.mjs"
   },
   "dependencies": {

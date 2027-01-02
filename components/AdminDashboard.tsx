@@ -3,16 +3,14 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import ThemeToggle from "@/components/ThemeToggle";
-import { SUBJECTS } from "@/lib/subjects";
-import type { OptionKey, Question } from "@/lib/types";
+import { facultyForSubject, SUBJECTS, subjectName } from "@/lib/subjects";
+import type { OptionKey, Question, QuestionIndex } from "@/lib/types";
 
 interface Overview {
   users: number;
-  activeTrials: number;
-  expiredTrials: number;
   attempts: number;
   questions: number;
-  usersList: { id: string; email: string; full_name: string; account_type: string; created_at: string; trial_ends_at: string; trial_questions_reserved: number }[];
+  usersList: { id: string; email: string; full_name: string; account_type: string; state: string | null; created_at: string }[];
   recentAttempts: { id: string; user_id: string; mode: "mock" | "practice"; attempted_at: string; subjects: string[]; total: number; correct: number }[];
 }
 
@@ -35,28 +33,9 @@ const EMPTY_QUESTION: EditableQuestion = {
 
 const QUESTION_PACK_TEMPLATE = {
   subject: "biology",
-  year: 2024,
-  passages: [
-    { id: "passage-1", text: "Optional shared passage text." },
-  ],
-  questions: [
-    {
-      id: "bio-2024-001",
-      number: 1,
-      topic: "Cell biology",
-      question: "Which organelle releases energy?",
-      options: {
-        A: "Ribosome",
-        B: "Mitochondrion",
-        C: "Nucleus",
-        D: "Golgi body",
-      },
-      answer: "B",
-      explanation: "Mitochondria release energy through cellular respiration.",
-      passage_id: "passage-1",
-      status: "published",
-    },
-  ],
+  year: null,
+  passages: [],
+  questions: [],
 };
 
 const accountLabels: Record<string, string> = {
@@ -68,29 +47,46 @@ const accountLabels: Record<string, string> = {
 
 export default function AdminDashboard() {
   const [overview, setOverview] = useState<Overview | null>(null);
+  const [subjectCatalog, setSubjectCatalog] = useState<QuestionIndex["subjects"]>([]);
   const [questions, setQuestions] = useState<EditableQuestion[]>([]);
   const [questionCount, setQuestionCount] = useState(0);
   const [questionOffset, setQuestionOffset] = useState(0);
   const [form, setForm] = useState<EditableQuestion>(EMPTY_QUESTION);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [resetBusyId, setResetBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
   const loadData = useCallback(async () => {
     setError("");
-    const [overviewResponse, questionsResponse] = await Promise.all([
+    const [overviewResponse, questionsResponse, subjectsResponse] = await Promise.all([
       fetch("/api/admin/overview", { cache: "no-store" }),
       fetch(`/api/admin/questions?offset=${questionOffset}`, { cache: "no-store" }),
+      fetch("/api/question-index", { cache: "no-store" }),
     ]);
-    const overviewBody = await overviewResponse.json();
-    const questionsBody = await questionsResponse.json();
+    const [overviewBody, questionsBody, subjectsBody] = await Promise.all([
+      overviewResponse.json(),
+      questionsResponse.json(),
+      subjectsResponse.json(),
+    ]);
     if (!overviewResponse.ok) throw new Error(overviewBody.error ?? "Could not load admin overview.");
     if (!questionsResponse.ok) throw new Error(questionsBody.error ?? "Could not load questions.");
+    if (!subjectsResponse.ok) throw new Error(subjectsBody.error ?? "Could not load subject analytics.");
     setOverview(overviewBody);
     setQuestions(questionsBody.questions);
     setQuestionCount(questionsBody.count);
+    const availableSubjects = new Map(
+      subjectsBody.subjects.map(
+        (subject: QuestionIndex["subjects"][number]): [string, QuestionIndex["subjects"][number]] => [subject.slug, subject],
+      ),
+    );
+    const configuredSubjects = SUBJECTS.map((subject) =>
+      availableSubjects.get(subject.slug) ?? { slug: subject.slug, name: subject.name, count: 0, topics: [] },
+    );
+    const additionalSubjects = subjectsBody.subjects.filter(
+      (subject: QuestionIndex["subjects"][number]) => !SUBJECTS.some((configured) => configured.slug === subject.slug),
+    );
+    setSubjectCatalog([...configuredSubjects, ...additionalSubjects]);
   }, [questionOffset]);
 
   useEffect(() => {
@@ -192,25 +188,6 @@ export default function AdminDashboard() {
 
   }
 
-  async function resetTrial(user: Overview["usersList"][number]) {
-    const name = user.full_name || user.email;
-    if (!window.confirm(`Reset the trial for ${name}? This starts a new 7-day period and restores all 20 questions.`)) return;
-    setResetBusyId(user.id);
-    setError("");
-    setNotice("");
-    try {
-      const response = await fetch(`/api/admin/users/${encodeURIComponent(user.id)}/trial/reset`, { method: "POST" });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error ?? "Could not reset the user trial.");
-      setNotice(`Trial reset for ${name}. The user has a new 7-day period and 20 questions.`);
-      await loadData();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not reset the user trial.");
-    } finally {
-      setResetBusyId(null);
-    }
-  }
-
   function downloadTemplate() {
     const blob = new Blob([JSON.stringify(QUESTION_PACK_TEMPLATE, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -226,7 +203,7 @@ export default function AdminDashboard() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-sm font-semibold uppercase tracking-wide text-brand-700 dark:text-brand-200">Administration</p>
-          <h1 className="text-3xl font-extrabold">ExamReady control center</h1>
+          <h1 className="text-2xl font-extrabold sm:text-3xl">ExamReady control center</h1>
         </div>
         <div className="flex flex-wrap gap-2">
           <ThemeToggle />
@@ -237,11 +214,9 @@ export default function AdminDashboard() {
       {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-red-800 dark:bg-red-950 dark:text-red-100">{error}</p>}
       {notice && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-100">{notice}</p>}
 
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5" aria-label="System totals">
+      <section className="grid gap-3 sm:grid-cols-3" aria-label="System totals">
         {[
           ["Accounts", overview?.users],
-          ["Active trials", overview?.activeTrials],
-          ["Expired trials", overview?.expiredTrials],
           ["Attempts", overview?.attempts],
           ["Questions", overview?.questions],
         ].map(([label, value]) => (
@@ -253,28 +228,67 @@ export default function AdminDashboard() {
       </section>
 
       <section className="card space-y-3">
-        <h2 className="text-xl font-bold">Accounts and trials</h2>
+        <h2 className="text-xl font-bold">Accounts</h2>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-left text-sm">
-            <thead><tr className="border-b border-slate-200 text-slate-500 dark:border-slate-700"><th className="p-2">Full name</th><th className="p-2">Email</th><th className="p-2">Account type</th><th className="p-2">Joined</th><th className="p-2">Trial ends</th><th className="p-2">Used</th><th className="p-2">Action</th></tr></thead>
+          <table className="w-full min-w-[560px] text-left text-sm">
+            <thead><tr className="border-b border-slate-200 text-slate-500 dark:border-slate-700"><th className="p-2">Full name</th><th className="p-2">Email</th><th className="p-2">Account type</th><th className="p-2">State</th><th className="p-2">Joined</th></tr></thead>
             <tbody>{overview?.usersList.map((user) => (
               <tr key={user.id} className="border-b border-slate-100 dark:border-slate-800">
                 <td className="p-2">{user.full_name || "—"}</td>
                 <td className="p-2">{user.email}</td>
                 <td className="p-2">{accountLabels[user.account_type] ?? user.account_type}</td>
+                <td className="p-2">{user.state || "—"}</td>
                 <td className="p-2">{new Date(user.created_at).toLocaleDateString()}</td>
-                <td className="p-2">{new Date(user.trial_ends_at).toLocaleDateString()}</td>
-                <td className="p-2">{user.trial_questions_reserved}/20</td>
-                <td className="p-2">
-                  <button type="button" className="btn-ghost !min-h-9 !px-3 !py-1 text-sm" disabled={resetBusyId === user.id} onClick={() => resetTrial(user)}>
-                    {resetBusyId === user.id ? "Resetting…" : "Reset trial"}
-                  </button>
-                </td>
               </tr>
             ))}</tbody>
           </table>
           {!overview?.usersList.length && <p className="py-3 text-sm text-slate-500">No accounts to show.</p>}
         </div>
+      </section>
+
+      <section className="card space-y-3">
+        <div>
+          <h2 className="text-xl font-bold">Subject analytics</h2>
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            Question-bank coverage and subject participation in the 100 most recent attempts.
+          </p>
+        </div>
+        {subjectCatalog.length === 0 ? (
+          <p className="text-sm text-slate-500">No published questions are available yet.</p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {subjectCatalog.map((subject) => {
+              const recentCount = overview?.recentAttempts.filter((attempt) => attempt.subjects.includes(subject.slug)).length ?? 0;
+              const totalRecent = overview?.recentAttempts.length ?? 0;
+              const participation = totalRecent ? Math.round((recentCount / totalRecent) * 100) : 0;
+              return (
+                <article key={subject.slug} className="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="font-semibold">{subjectName(subject.slug)}</h3>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">{facultyForSubject(subject.slug)}</p>
+                    </div>
+                    <span className="chip shrink-0">{subject.count} questions</span>
+                  </div>
+                  <div className="mt-3 flex items-center justify-between gap-2 text-sm">
+                    <span>{subject.topics.length} topics</span>
+                    <span>{recentCount} of {totalRecent} recent attempts</span>
+                  </div>
+                  <div
+                    role="progressbar"
+                    aria-label={`${subjectName(subject.slug)} participation`}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={participation}
+                    className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800"
+                  >
+                    <div className="h-full rounded-full bg-brand-600" style={{ width: `${participation}%` }} />
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       <section className="card space-y-3">
@@ -340,7 +354,7 @@ export default function AdminDashboard() {
             </label>
             <label className="space-y-1 text-sm font-semibold">Status
               <select value={form.status ?? "published"} onChange={(event) => updateField("status", event.target.value as Question["status"])} className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 font-normal dark:border-slate-700 dark:bg-slate-950">
-                {(["draft", "unverified", "reviewed", "published", "sample"] as const).map((status) => <option key={status} value={status}>{status}</option>)}
+                {(["draft", "unverified", "reviewed", "published"] as const).map((status) => <option key={status} value={status}>{status}</option>)}
               </select>
             </label>
           </div>
@@ -403,13 +417,13 @@ export default function AdminDashboard() {
       </label>
       <button type="submit" className="btn-primary" disabled={busy}>{busy ? "Importing…" : "Import questions"}</button>
       <details className="rounded-xl border border-slate-200 p-3 text-sm dark:border-slate-700">
-        <summary className="cursor-pointer font-semibold">See JSON format and download a template</summary>
+        <summary className="cursor-pointer font-semibold">See JSON format and download an empty template</summary>
         <div className="mt-3 space-y-3 text-slate-600 dark:text-slate-400">
           <p>A file can be a subject pack object, an array of question objects, or one question object. A subject pack can provide a default subject and year for all questions.</p>
           <p><strong>Required question fields:</strong> <code>id</code>, <code>number</code>, <code>topic</code>, <code>question</code>, <code>options</code> with A/B/C/D, and <code>answer</code>. A subject is required either in the pack or on each question.</p>
-          <p><strong>Optional fields:</strong> <code>subject</code>, <code>year</code>, <code>explanation</code>, <code>image</code>, <code>passage_id</code>, <code>passage</code>, and <code>status</code> (<code>draft</code>, <code>unverified</code>, <code>reviewed</code>, <code>published</code>, or <code>sample</code>). Pack-level <code>passages</code> maps passage IDs to text.</p>
+          <p><strong>Optional fields:</strong> <code>subject</code>, <code>year</code>, <code>explanation</code>, <code>image</code>, <code>passage_id</code>, <code>passage</code>, and <code>status</code> (<code>draft</code>, <code>unverified</code>, <code>reviewed</code>, or <code>published</code>). Pack-level <code>passages</code> maps passage IDs to text.</p>
           <pre className="max-h-80 overflow-auto rounded-lg bg-slate-950 p-3 text-xs text-slate-100">{JSON.stringify(QUESTION_PACK_TEMPLATE, null, 2)}</pre>
-          <button type="button" className="btn-ghost" onClick={downloadTemplate}>Download example JSON</button>
+          <button type="button" className="btn-ghost" onClick={downloadTemplate}>Download empty JSON template</button>
         </div>
       </details>
     </form>
