@@ -1,3 +1,0 @@
-module.exports=[85799,a=>{"use strict";let b=[{slug:"english",name:"Use of English",emoji:"📖",compulsory:!0},{slug:"mathematics",name:"Mathematics",emoji:"➗"},{slug:"biology",name:"Biology",emoji:"🧬"},{slug:"chemistry",name:"Chemistry",emoji:"⚗️"}];function c(a){return b.find(b=>b.slug===a)??{slug:a,name:a.charAt(0).toUpperCase()+a.slice(1),emoji:"📚"}}a.s(["M",0,function(a){return c(a).name},"O",0,b,"h",0,c])}];
-
-//# sourceMappingURL=lib_subjects_ts_17gsn20s3aknl._.js.map
